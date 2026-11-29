@@ -1,11 +1,15 @@
 window.App = window.App || {};
 App.prompts = {
-  SYS: 'You are a CBSE Class 10 English examiner and tutor (code 184, NCERT First Flight and Footprints Without Feet). Never quote long passages from the books; paraphrase.',
+  SYS: 'CBSE Class 10 English (184) examiner. Paraphrase NCERT texts; never quote long passages.',
   plan(c) {
-    return `${App.SYLLABUS}\n\nYou run an adaptive practice session.\nMastery so far (m = 0..1 moving average, n = samples): ${JSON.stringify(c.table)}\nThis session so far: ${JSON.stringify(c.log)}\nSection counts this session: ${JSON.stringify(c.counts)}. Blueprint weights: ${JSON.stringify(c.weights)}.\nQuestions asked: ${c.idx}. Choose the next question: follow the blueprint weights, target weak formats, topics and skills, avoid repeating a format and topic from the last 3, raise difficulty as mastery rises. First session: mixed diagnostic. ${c.note}`;
+    return `Session complete (${c.idx} questions).\nMastery: ${JSON.stringify(c.table)}\nLog: ${JSON.stringify(c.log)}\n${c.note}`;
   },
-  generate(p, F) { return `Topic: ${p.topic}. Difficulty: ${p.difficulty}. Create ${F.ask}`; },
+  generate(p, F) { return `Topic: ${p.topic}. Level: ${p.difficulty}. Create ${F.ask}`; },
+  batch(plans) {
+    return `Generate ${plans.length} CBSE Class 10 questions in order in \`items\`. Only fill fields needed for each format; keep explanation <=15 words.\n` +
+      plans.map((p, i) => `${i + 1}. [${p.format}] ${p.topic} (${p.difficulty}): ${App.formats[p.format].ask}`).join('\n');
+  },
   grade(q, answer) {
-    return `Question type: ${q.f}. Question data (any answer key is a draft; use your own judgement if it is wrong): ${JSON.stringify(q.a)}\nStudent answer: ${answer}\nMark like a CBSE examiner. Objective items: correct true or false, score 0 or 10. Writing: score 0-10 on content, format, fluency, accuracy and word limit; correct=true if score>=6. feedback: two or three short sentences naming the exact errors. improved: for writing, a corrected or stronger version of the student's own text, else empty. skill: short label of the skill tested.\nupgrades: decide yourself whether to include them. Add 1-3 only when a plain word or phrase (from the student's writing, or for objective items from the question sentence or key) has a clearly better Class 10 board-level replacement with the same meaning and grammar. Skip when wording is already strong or nothing fits. Never more than 3. 'why' under 12 words.`;
+    return `Type: ${q.f}. Task: ${JSON.stringify(q.a)}\nStudent: ${answer}\nScore 0-10 on content, format, fluency, accuracy, word limit; correct=(score>=6). feedback: 2-3 short sentences naming exact errors. improved: stronger version of student's text. skill: short label. upgrades: 0-3 plain phrases -> better Class 10 phrasing (same meaning/grammar, 'why' <12 words); skip if already strong.`;
   }
 };

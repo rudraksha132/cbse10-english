@@ -2,23 +2,17 @@ window.App = window.App || {};
 window.$ = s => document.querySelector(s);
 App.player = {
   _view: 0,
-  start() { const s = App.session; s.reset(); this.warm(0, s.run); this.show(); },
-  warm(k, run = App.session.run) {
-    const s = App.session, max = (App.LIMITS && App.LIMITS.max) || 0;
-    if (run !== s.run || k >= max) return null;
-    if (!s.P[k]) {
-      const p = App.pipeline.prepare(k);
-      s.P[k] = p;
-      p.then(() => { if (run === s.run && k + 1 < max) this.warm(k + 1, run); }, () => {});
-    }
-    return s.P[k];
+  start() {
+    const s = App.session;
+    s.reset();
+    s.ac = typeof AbortController === 'function' ? new AbortController() : null;
+    s.P = App.pipeline.prepareAll(s.ac?.signal);
+    s.P.forEach(p => p && p.catch(() => {}));
+    this.show();
   },
   async show() {
-    const s = App.session, view = ++this._view, max = (App.LIMITS && App.LIMITS.max) || 0;
-    if (!s.P[s.i]) {
-      if (s.i < max) this.warm(s.i, s.run);
-      else { s.P[s.i] = App.pipeline.prepare(s.i); s.P[s.i].catch(() => {}); }
-    }
+    const s = App.session, view = ++this._view;
+    if (!s.P[s.i]) { s.P[s.i] = App.pipeline.prepare(s.i, null, s.ac?.signal); s.P[s.i].catch(() => {}); }
     const p = s.P[s.i];
     $('#app').innerHTML = `<div class="spin" role="status"></div><p class="mute" style="text-align:center">${s.i ? 'Next question' : 'Choosing your first question'}</p>`;
     let kind = null, widget = null, cur = null;
@@ -42,7 +36,7 @@ App.player = {
     catch (e) {
       if (unsub) unsub();
       if (this._view !== view) return;
-      return App.screens.error(e, () => { s.P[s.i] = null; this.show(); });
+      return App.screens.error(e, () => { s.P[s.i] = App.pipeline.prepare(s.i, null, s.ac?.signal); s.P[s.i].catch(() => {}); this.show(); });
     }
     if (unsub) unsub();
     if (this._view !== view) return;
@@ -59,7 +53,7 @@ App.player = {
         $('#app').innerHTML = `<div class="top"><button class="btn" id="quit" style="padding:6px 12px">Quit</button><span class="mute qnum">Question ${s.i + 1}${max ? ` / ${max}` : ''}</span></div>
           ${q.plan.reason ? `<p class="mute">${E(q.plan.reason)}</p>` : ''}${inner}
           <div class="foot" id="foot"><div><div class="fb" id="fb" aria-live="polite"></div><button class="btn go" id="chk" disabled>${label || 'Check'}</button></div></div>`;
-        $('#quit').onclick = () => { self._view++; s.run++; App.screens.report(''); };
+        $('#quit').onclick = () => { self._view++; s.run++; s.abort(); App.screens.report(''); };
       },
       async submit(answer, mark) {
         const q = getQ(), b = $('#chk'); b.disabled = true; b.textContent = 'Checking';
@@ -68,7 +62,6 @@ App.player = {
         catch (e) { b.disabled = false; b.textContent = 'Check'; arm(() => this.submit(answer, mark)); $('#fb').textContent = e.message; return; }
         const ok = !!g.correct, rec = { fmt: q.f, topic: q.plan.topic, difficulty: q.plan.difficulty, score: g.score, skill: g.skill };
         App.store.hist.push(rec); s.log.push(rec); App.store.save();
-        if (s.i + 1 < ((App.LIMITS && App.LIMITS.max) || 0) && !s.P[s.i + 1]) self.warm(s.i + 1, s.run);
         if (mark) mark(ok);
         App.feedback.show(g, q, ok);
         b.disabled = false; b.textContent = 'Continue'; b.onclick = () => { s.i++; self.show(); }; b.focus();
