@@ -1,6 +1,7 @@
 window.App = window.App || {};
 // Fast local adaptive planner for 0ms question start; AI only summarises at session end.
 App.planner = {
+  _planned: [],
   TOPICS: {
     literature: [
       'A Letter to God', 'Nelson Mandela: Long Walk to Freedom', 'Two Stories about Flying',
@@ -25,8 +26,18 @@ App.planner = {
     if (!this.quota(F.section, App.mastery.sectionCounts(log))) return 'section quota full';
     return '';
   },
+  prior(idx) {
+    const log = App.session.log;
+    if (idx === 0 && log.length === 0) this._planned = [];
+    const out = [];
+    for (let k = 0; k < idx; k++) {
+      const r = log[k] || this._planned[k];
+      if (r) out.push(r);
+    }
+    return out;
+  },
   pick(idx, excl = []) {
-    const log = App.session.log, tbl = App.mastery.table(App.store.hist);
+    const log = this.prior(idx), tbl = App.mastery.table(App.store.hist);
     const counts = App.mastery.sectionCounts(log), weights = App.mastery.weights();
     const all = Object.keys(App.formats).filter(f => !excl.includes(f));
     const quotaPool = all.filter(f => this.quota(App.formats[f].section, counts));
@@ -51,6 +62,7 @@ App.planner = {
     topics.sort((a, b) => (tbl.topic[a]?.m ?? -1) - (tbl.topic[b]?.m ?? -1) + (Math.random() - 0.5) * 0.15);
     const topic = topics[0];
 
+    this._planned[idx] = { fmt: f, topic };
     const m = tbl.topic[topic]?.m ?? tbl.format[f]?.m;
     const difficulty = App.mastery.level(m);
     const reason = m == null
