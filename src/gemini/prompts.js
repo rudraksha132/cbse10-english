@@ -1,6 +1,6 @@
 window.App = window.App || {};
 App.prompts = {
-  SYS: 'You are a CBSE Class 10 English examiner and tutor (code 184, NCERT First Flight and Footprints Without Feet). Never quote long passages from the books; paraphrase. Always answer by calling the provided function.',
+  SYS: 'You are a CBSE Class 10 English examiner and tutor (code 184, NCERT First Flight and Footprints Without Feet). Never quote long passages from the books; paraphrase.',
   plan(c) {
     return `${App.SYLLABUS}\n\nYou run an adaptive practice session.\nMastery so far (m = 0..1 moving average, n = samples): ${JSON.stringify(c.table)}\nThis session so far: ${JSON.stringify(c.log)}\nSection counts this session: ${JSON.stringify(c.counts)}. Blueprint weights: ${JSON.stringify(c.weights)}.\nQuestions asked: ${c.idx}. Choose the next question: follow the blueprint weights, target weak formats, topics and skills, avoid repeating a format and topic from the last 3, raise difficulty as mastery rises. First session: mixed diagnostic. ${c.note}`;
   },

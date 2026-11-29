@@ -1,10 +1,11 @@
 window.App = window.App || {};
 App.widgets = App.widgets || {};
 App.widgets.match = (q, ui) => {
-  const a = q.a, E = App.esc, L = App.shuffle(a.pairs.map(p => p.a)), R = App.shuffle(a.pairs.map(p => p.b)), link = {}; let selL = null;
-  ui.shell(`<div class="q">${E(a.instruction || 'Match each word with its meaning')}</div><div class="cols"><div id="L"></div><div id="R"></div></div>`);
+  let cur = q, built = false, L = [], R = [], link = {}, selL = null;
+  ui.shell(`<div class="q" id="q"></div><div class="cols" id="cols"><div id="L"></div><div id="R"></div></div><p class="mute" id="mstat"></p>`);
   const tag = n => String.fromCharCode(65 + n);
   const draw = () => {
+    const E = App.esc;
     $('#L').innerHTML = L.map((x, k) => `<button class="btn ${selL === k ? 'sel' : ''}" data-k="${k}">${link[k] != null ? tag(k) + '. ' : ''}${E(x)}</button>`).join('');
     $('#R').innerHTML = R.map((x, k) => { const from = Object.keys(link).find(l => link[l] === k); return `<button class="btn" data-k="${k}">${from != null ? tag(+from) + '. ' : ''}${E(x)}</button>`; }).join('');
     $('#L').querySelectorAll('button').forEach(b => b.onclick = () => { selL = +b.dataset.k; draw(); });
@@ -12,5 +13,22 @@ App.widgets.match = (q, ui) => {
     const c = $('#chk'); c.disabled = Object.keys(link).length < L.length;
     if (!c.disabled) c.onclick = () => ui.submit(L.map((x, k) => x + ' = ' + R[link[k]]).join('; '));
   };
-  draw();
+  const update = next => {
+    cur = next;
+    const a = cur.a || {}, pairs = Array.isArray(a.pairs) ? a.pairs : [];
+    $('#q').textContent = a.instruction || (cur.streaming ? 'Preparing matching task\u2026' : 'Match each word with its meaning');
+    if (cur.streaming) {
+      $('#mstat').textContent = pairs.length ? `Loading pairs (${pairs.length})\u2026` : 'Loading pairs\u2026';
+      return;
+    }
+    if (!built) {
+      built = true;
+      $('#mstat').remove();
+      L = App.shuffle(pairs.map(p => p.a));
+      R = App.shuffle(pairs.map(p => p.b));
+      draw();
+    }
+  };
+  update(q);
+  return { update };
 };
