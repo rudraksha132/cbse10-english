@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Tests</title><pre id="o"></pre>
+<script src="../src/data/syllabus.js"></script><script src="../src/schemas/helpers.js"></script>
+<script src="../src/schemas/formats/choice.js"></script><script src="../src/schemas/formats/sequence.js"></script>
+<script src="../src/schemas/formats/match.js"></script><script src="../src/schemas/formats/writing.js"></script>
+<script src="../src/schemas/plan.js"></script><script src="../src/schemas/grade.js"></script><script src="../src/engine/mastery.js"></script>
+<script>
+const out=[],t=(n,f)=>{try{out.push((f()?'PASS ':'FAIL ')+n)}catch(e){out.push('FAIL '+n+': '+e.message)}};
+t('mastery first score',()=>App.mastery.update(null,8)===0.8);
+t('mastery moves 40% toward score',()=>Math.abs(App.mastery.update(0.5,10)-0.7)<1e-9);
+t('level bands',()=>App.mastery.level(.3)==='easy'&&App.mastery.level(.5)==='board'&&App.mastery.level(.8)==='hard');
+t('weights sum to 1 (reading has no format yet)',()=>Math.abs(Object.values(App.mastery.weights()).reduce((a,b)=>a+b,0)-1)<.02&&!('reading' in App.mastery.weights()));
+t('mcq rejects bad answer_index',()=>!App.formats.mcq.validate({question:'q',options:['a','b','c','d'],answer_index:9}));
+t('mcq rejects duplicate options',()=>!App.formats.mcq.validate({question:'q',options:['a','a','c','d'],answer_index:0}));
+t('phrase needs blank',()=>!App.formats.phrase.validate({question:'no blank',options:['a','b','c'],answer_index:0}));
+t('every format has a function name',()=>Object.values(App.formats).every(f=>f.fn.name));
+t('plan enum matches formats',()=>App.PLAN.parameters.properties.format.enum.length===Object.keys(App.formats).length);
+document.getElementById('o').textContent=out.join('\n');
+</script>
