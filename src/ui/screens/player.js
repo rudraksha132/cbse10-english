@@ -55,8 +55,8 @@ App.player = {
     return {
       arm,
       shell(inner, label) {
-        const q = getQ();
-        $('#app').innerHTML = `<div class="top"><button class="btn" id="quit" style="padding:6px 12px">Quit</button><span class="mute">Question ${s.i + 1}</span></div>
+        const q = getQ(), max = App.LIMITS && App.LIMITS.max;
+        $('#app').innerHTML = `<div class="top"><button class="btn" id="quit" style="padding:6px 12px">Quit</button><span class="mute qnum">Question ${s.i + 1}${max ? ` / ${max}` : ''}</span></div>
           ${q.plan.reason ? `<p class="mute">${E(q.plan.reason)}</p>` : ''}${inner}
           <div class="foot" id="foot"><div><div class="fb" id="fb" aria-live="polite"></div><button class="btn go" id="chk" disabled>${label || 'Check'}</button></div></div>`;
         $('#quit').onclick = () => { self._view++; s.run++; App.screens.report(''); };
